@@ -2254,8 +2254,15 @@ _opWa.onclick=(e)=>{ const t=(document.getElementById("opinionText").value||"").
 
 /* ---------- Voz: los personajes hablan ---------- */
 let voiceOn=true;
-const VOICE={}; // voz grabada retirada a peticion del usuario // voz real de Lic. Roylan en la bienvenida; las demás líneas usan su XTTS o la voz del dispositivo.
-let _vaudio=null;
+const VOICE={}; // voz grabada retirada a peticion del usuario
+let _vaudio=null, _voices=[], _ttsUnlocked=false;
+function loadVoices(){ try{ _voices=(window.speechSynthesis&&speechSynthesis.getVoices())||[]; }catch(e){ _voices=[]; } }
+if('speechSynthesis' in window){ try{ loadVoices(); speechSynthesis.onvoiceschanged=loadVoices; }catch(e){} }
+// Desbloqueo del audio en el PRIMER gesto del usuario (iOS/Safari y Chrome lo requieren)
+function unlockAudio(){ if(!('speechSynthesis' in window)) return;
+  try{ speechSynthesis.resume(); }catch(e){}
+  if(!_ttsUnlocked){ try{ const u=new SpeechSynthesisUtterance(" "); u.volume=0; u.lang="es-MX"; speechSynthesis.speak(u); }catch(e){} _ttsUnlocked=true; loadVoices(); } }
+["pointerdown","touchend","click","keydown"].forEach(ev=>{ try{ document.addEventListener(ev, unlockAudio, {passive:true}); }catch(e){} });
 function slug(s){ return (s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9]+/g,"_").replace(/^_+|_+$/g,""); }
 function speak(t,id){ try{
   if(!voiceOn) return;
@@ -2265,8 +2272,9 @@ function speak(t,id){ try{
   speechSynthesis.cancel(); try{speechSynthesis.resume();}catch(e){}
   const clean=(t||"").replace(/[^0-9A-Za-zÁÉÍÓÚÜÑáéíóúüñ¿?¡!.,;:()'\-\s]/g,"").trim();
   if(!clean)return;
-  const u=new SpeechSynthesisUtterance(clean); u.lang="es-MX"; u.rate=1; u.pitch=1;
-  try{ const vs=speechSynthesis.getVoices()||[]; const v=vs.find(x=>/es[-_]MX/i.test(x.lang))||vs.find(x=>/^es/i.test(x.lang)); if(v)u.voice=v; }catch(e){}
+  if(!_voices.length) loadVoices();
+  const u=new SpeechSynthesisUtterance(clean); u.lang="es-MX"; u.rate=1; u.pitch=1; u.volume=1;
+  try{ const v=_voices.find(x=>/es[-_]MX/i.test(x.lang))||_voices.find(x=>/^es/i.test(x.lang)); if(v)u.voice=v; }catch(e){}
   speechSynthesis.speak(u);
 }catch(e){} }
 function stopSpeak(){ try{ if('speechSynthesis' in window) speechSynthesis.cancel(); }catch(e){} try{ if(_vaudio)_vaudio.pause(); }catch(e){} }
