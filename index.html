@@ -186,6 +186,8 @@
         <p class="hero-tag">🦸 ¡Sé el héroe de tu colonia!</p>
         <p class="hero-sub">Ayuda, aprende, sube 10 niveles y gana herramientas… ¡hasta un carro 🚗! <span style="opacity:.85">(premios virtuales, dentro del juego)</span></p>
         <span class="hero-badge">👨‍👩‍👧‍👦 Para toda la familia</span>
+        <span class="hero-badge">🌐 Multijugador · juega con otros vecinos</span>
+        <p class="hero-sub" style="margin-top:4px">Multijugador para todas las edades: hasta los más grandes lo intentan… ¡y aprenden algo! 💡</p>
         <div class="hero-play">▶ ¡Ábrelo y juega!</div>
       </div>
     </div>
@@ -904,6 +906,16 @@ const SITS = [
     fb:"¡Muy bien! Toda persona tiene derecho al acceso a la justicia. La Defensoría Pública ofrece asesoría y defensa gratuita para quienes no pueden pagar un abogado particular. Nadie se queda sin defensa.",art:"Art. 17 Constitucional (acceso a la justicia) · Defensoría Pública del Estado de Nuevo León"},
    {t:"No hacer nada porque crees que sin dinero no hay justicia.",ok:false,p:-8,
     fb:"Sí la hay: la Defensoría Pública es gratuita. No te quedes sin orientación; acude y haz valer tus derechos conforme a derecho.",art:"Art. 17 Constitucional (justicia pronta, completa y gratuita)"},
+  ]},
+ {id:"igualdad", icon:"⚖️", by:"juez", title:"Respeto e igualdad entre mujeres y hombres",
+  text:"En una actividad de la escuela o la colonia van a elegir quién la dirige, y alguien dice: 'eso no es para mujeres'. ¿Qué haces?",
+  choices:[
+   {t:"Recuerdo que la mujer y el hombre son iguales ante la ley: elegimos por capacidad y con respeto, no por el género. Toda persona merece el mismo trato.",ok:true,p:18,
+    fb:"¡Así es! La Constitución reconoce la igualdad entre la mujer y el varón y prohíbe discriminar por género. El respeto y las mismas oportunidades son para todas las personas.",art:"CPEUM Art. 4 (igualdad entre la mujer y el hombre) y Art. 1 (prohibición de discriminación por género)"},
+   {t:"Le doy la razón: que solo participen los hombres.",ok:false,p:-10,
+    fb:"Eso es discriminación por género, prohibida por la Constitución. Mujeres y hombres tienen los mismos derechos y oportunidades.",art:"CPEUM Art. 1 (no discriminación)"},
+   {t:"Me burlo de quien opina distinto.",ok:false,p:-8,
+    fb:"Faltar al respeto no ayuda. Las diferencias se tratan con respeto y argumentos: toda persona merece trato digno e igual.",art:"CPEUM Art. 1 · respeto a la dignidad de las personas"},
   ]},
  {id:"familia2", icon:"🏠", by:"ricardo", title:"Conflicto en casa: ¿con quién me oriento?",
   text:"En tu familia hay un conflicto (pensión, convivencia con los hijos o un desacuerdo fuerte) y no sabes cómo resolverlo. ¿Qué haces?",
