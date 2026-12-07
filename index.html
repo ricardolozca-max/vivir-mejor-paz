@@ -2454,7 +2454,23 @@ async function initMulti(){
   // 2) En cualquier hosting público: multijugador P2P sin cuenta ni servidor (Trystero/nostr)
   try{
     if(window.Trystero && Trystero.joinRoom){
-      const r=Trystero.joinRoom({appId:"vivir-mejor-paz-mty"}, "mty-zona-sur");
+      const r=Trystero.joinRoom({
+        appId:"vivir-mejor-paz-mty",
+        // Relés fijos (mismos para todos, para que PC y Android se encuentren):
+        relayConfig:{ urls:[
+          "wss://relay.damus.io",
+          "wss://nos.lol",
+          "wss://relay.primal.net",
+          "wss://relay.nostr.band"
+        ] },
+        // STUN + TURN público gratuito (necesario para enlazar entre redes distintas, p. ej. wifi vs datos móviles):
+        rtcConfig:{ iceServers:[
+          { urls:"stun:stun.l.google.com:19302" },
+          { urls:"turn:openrelay.metered.ca:80", username:"openrelayproject", credential:"openrelayproject" },
+          { urls:"turn:openrelay.metered.ca:443", username:"openrelayproject", credential:"openrelayproject" },
+          { urls:"turn:openrelay.metered.ca:443?transport=tcp", username:"openrelayproject", credential:"openrelayproject" }
+        ] }
+      }, "mty-zona-sur");
       const act=r.makeAction("st"); netSend=act[0]; const getSt=act[1];
       getSt((data,pid)=>_rxPeer(data,pid));
       r.onPeerJoin(id=>{ updMpBadge(); try{ broadcastState(); }catch(e){} });
