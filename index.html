@@ -2477,12 +2477,11 @@ async function initMulti(){
           "wss://relay.primal.net",
           "wss://relay.nostr.band"
         ] },
-        // STUN + TURN público gratuito (necesario para enlazar entre redes distintas, p. ej. wifi vs datos móviles):
+        // STUN (funciona en la misma red: casa, salón, misma Wi-Fi). Para enlazar entre redes distintas (datos móviles vs Wi-Fi) hace falta un TURN propio (pendiente de configurar).
         rtcConfig:{ iceServers:[
           { urls:"stun:stun.l.google.com:19302" },
-          { urls:"turn:openrelay.metered.ca:80", username:"openrelayproject", credential:"openrelayproject" },
-          { urls:"turn:openrelay.metered.ca:443", username:"openrelayproject", credential:"openrelayproject" },
-          { urls:"turn:openrelay.metered.ca:443?transport=tcp", username:"openrelayproject", credential:"openrelayproject" }
+          { urls:"stun:stun1.l.google.com:19302" },
+          { urls:"stun:stun.cloudflare.com:3478" }
         ] }
       }, "mty-zona-sur");
       const act=r.makeAction("st"); netSend=act[0]; const getSt=act[1];
