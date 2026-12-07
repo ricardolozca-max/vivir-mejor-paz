@@ -297,6 +297,33 @@
   <button class="btn sec" id="opinionClose">Cerrar</button>
 </div></div>
 
+<!-- Encuesta anónima (mejora del juego + datos agregados para anunciantes) -->
+<div class="scrim" id="surveyScreen" style="display:none"><div class="card">
+  <h1>⭐ ¿Nos ayudas con tu opinión?</h1>
+  <p style="font-size:13px;color:var(--gris)">Es <b>anónima</b> y rapidísima. No pedimos tu nombre ni tu teléfono. Nos ayuda a mejorar el juego. 💚</p>
+  <p style="margin:.4em 0 .2em;font-weight:700">¿Cuántos años tienes?</p>
+  <div id="svAge" style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center">
+    <button class="btn sec svopt" data-age="8-12" style="flex:1;min-width:70px">8–12</button>
+    <button class="btn sec svopt" data-age="13-18" style="flex:1;min-width:70px">13–18</button>
+    <button class="btn sec svopt" data-age="18-25" style="flex:1;min-width:70px">18–25</button>
+    <button class="btn sec svopt" data-age="26+" style="flex:1;min-width:70px">26+</button>
+  </div>
+  <p style="margin:.6em 0 .2em;font-weight:700">¿Qué calificación le das?</p>
+  <div id="svStars" style="text-align:center;font-size:34px;cursor:pointer;user-select:none">☆☆☆☆☆</div>
+  <p style="margin:.6em 0 .2em;font-weight:700">¿Qué te gustó más?</p>
+  <div id="svLikes" style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center">
+    <button class="btn sec svlike" data-like="Ayudar/convivir" style="font-size:12px;padding:6px 10px">🤝 Ayudar</button>
+    <button class="btn sec svlike" data-like="Mascotas (Red Can)" style="font-size:12px;padding:6px 10px">🐾 Mascotas</button>
+    <button class="btn sec svlike" data-like="Perseguir ladrones" style="font-size:12px;padding:6px 10px">🚓 Ladrones</button>
+    <button class="btn sec svlike" data-like="Limpiar el río" style="font-size:12px;padding:6px 10px">♻️ Río</button>
+    <button class="btn sec svlike" data-like="Multijugador" style="font-size:12px;padding:6px 10px">👥 Multijugador</button>
+    <button class="btn sec svlike" data-like="Las misiones" style="font-size:12px;padding:6px 10px">🎯 Misiones</button>
+  </div>
+  <textarea class="txt" id="svComment" rows="2" maxlength="200" placeholder="¿Qué le mejorarías? (opcional)" style="margin-top:8px"></textarea>
+  <button class="btn" id="svSend">Enviar opinión</button>
+  <button class="btn sec" id="svClose">Ahora no</button>
+</div></div>
+
 <!-- Mochila / herramientas -->
 <div class="scrim" id="toolsScreen" style="display:none">
   <div class="card">
@@ -325,6 +352,7 @@
     </div>
     <a class="btn" href="https://www.facebook.com/groups/1853778889088176/" target="_blank" rel="noopener" style="display:block;text-align:center;background:#1877f2;box-shadow:0 3px 0 #0d5bc4;color:#fff;text-decoration:none">🏘️ Sigamos en comunidad — Facebook</a>
     <button class="btn azul" id="shareBtn">📣 Copiar mensaje para compartir</button>
+    <button class="btn sec" id="goSurvey">⭐ Califica el juego (anónimo)</button>
     <button class="btn sec" id="goOpinion">💬 Deja tu opinión</button>
     <button class="btn sec" id="goBenefit2">🎟️ Descuentos de mi zona</button>
     <button class="btn sec" id="againBtn">🔄 Jugar otra vez</button>
@@ -2160,6 +2188,7 @@ function endGame(){
     `Cada acción está fundada en el Código Penal (CPCNL) y el Código Civil (CCNL) de Nuevo León. ¡Sigue cuidando tu comunidad!`+
     `<br><br><b>¿Necesitas ayuda de verdad?</b> Asesoría legal, comunitaria e inmobiliaria con <b>Lic. Roylan Lozano</b> · Veterinaria <b>Red Can</b> 🐾 · <b>Inmuebles 3x3</b> 🏠 · Maltrato animal: Bienestar Animal NL <b>81 2033-2124 / 072</b>.`;
   document.getElementById("end").style.display="flex";
+  setTimeout(()=>{ try{ openSurvey(false); }catch(e){} }, 1200);
   save();
 }
 document.getElementById("goPlay").onclick=()=>startGame(false);
@@ -2264,6 +2293,43 @@ document.getElementById("goBenefit2").onclick=openBenefit;
 function openOpinion(){ pauseForMenu(); document.getElementById("opinionScreen").style.display="flex"; }
 document.getElementById("opinionClose").onclick=()=>{ document.getElementById("opinionScreen").style.display="none"; resumeFromMenu(); };
 document.getElementById("goOpinion").onclick=openOpinion;
+document.getElementById("goSurvey").onclick=()=>openSurvey(true);
+
+/* ---------- Encuesta anónima (Google Forms) ---------- */
+// Se llena con los IDs del formulario de Google del usuario (ver instrucciones):
+const GFORM={ base:"", age:"", stars:"", likes:"", comment:"" };
+let svAgeVal="", svStarsVal=0, svLikesSel=[];
+(function initSurvey(){
+  const stars=document.getElementById("svStars");
+  if(stars){ stars.innerHTML=""; for(let i=1;i<=5;i++){ const s=document.createElement("span"); s.textContent="☆"; s.dataset.v=i; s.style.padding="0 3px";
+    s.onclick=()=>{ svStarsVal=i; [...stars.children].forEach((c,idx)=>c.textContent=(idx<i)?"★":"☆"); stars.style.color="#f6b93b"; };
+    stars.appendChild(s); } }
+  document.querySelectorAll("#svAge .svopt").forEach(b=> b.onclick=()=>{ svAgeVal=b.dataset.age;
+    document.querySelectorAll("#svAge .svopt").forEach(x=>x.style.outline=""); b.style.outline="3px solid var(--verde)"; });
+  document.querySelectorAll("#svLikes .svlike").forEach(b=> b.onclick=()=>{ const v=b.dataset.like; const i=svLikesSel.indexOf(v);
+    if(i>=0){ svLikesSel.splice(i,1); b.style.outline=""; } else { svLikesSel.push(v); b.style.outline="3px solid var(--verde)"; } });
+  const close=document.getElementById("svClose"); if(close) close.onclick=()=>{ document.getElementById("surveyScreen").style.display="none"; };
+  const send=document.getElementById("svSend"); if(send) send.onclick=submitSurvey;
+})();
+function openSurvey(force){
+  if(!force && localStorage.getItem("mtyBVsurvey")) return;
+  document.getElementById("surveyScreen").style.display="flex";
+}
+function submitSurvey(){
+  if(!svAgeVal || !svStarsVal){ toast("Elige tu rango de edad y una calificación 🙂"); return; }
+  const comment=(document.getElementById("svComment").value||"").slice(0,200);
+  try{ localStorage.setItem("mtyBVsurvey","1"); }catch(e){}
+  if(GFORM.base && GFORM.age && GFORM.stars){
+    const p=new URLSearchParams();
+    p.set(GFORM.age, svAgeVal); p.set(GFORM.stars, String(svStarsVal));
+    if(GFORM.likes) svLikesSel.forEach(v=>p.append(GFORM.likes, v));
+    if(GFORM.comment && comment) p.set(GFORM.comment, comment);
+    try{ window.open(GFORM.base+"?usp=pp_url&"+p.toString(), "_blank", "noopener"); }catch(e){}
+  }
+  document.getElementById("surveyScreen").style.display="none";
+  toast("💚 ¡Gracias por tu opinión! Nos ayuda a mejorar el juego.");
+  speak("¡Gracias por tu opinión! Nos ayuda muchísimo a mejorar el juego para toda la comunidad.");
+}
 const _opWa=document.getElementById("opinionWa");
 if(/X/.test(WA_NUMBER)){ _opWa.style.display="none"; } // se activa cuando el organizador ponga su WhatsApp
 _opWa.onclick=(e)=>{ const t=(document.getElementById("opinionText").value||"").trim()||"Quiero dejar mi opinión del juego."; const quien=(P&&P.name)?P.name:""; const q=quien?(" (soy "+quien+")"):""; e.currentTarget.href="https://wa.me/"+WA_NUMBER+"?text="+encodeURIComponent("Opinión de \"Jugando a Vivir Mejor y en PAZ\""+q+": "+t); };
