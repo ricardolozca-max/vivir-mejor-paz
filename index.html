@@ -97,6 +97,8 @@
   @keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
   @media(min-width:760px){ #joy,#act{display:none} }
 </style>
+<!-- Estadísticas anónimas (GoatCounter): cuenta aperturas por periodo, sin cookies ni datos personales -->
+<script data-goatcounter="https://vivir-mejor-paz.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </head>
 <body>
 <canvas id="game"></canvas>
@@ -2175,6 +2177,7 @@ function startGame(resume){
   started=true; resize(); updHUD();
   try{ if('speechSynthesis' in window){ speechSynthesis.resume(); speechSynthesis.getVoices(); } }catch(e){}
   state="onboard"; showOnboard(); initMulti();
+  try{ if(window.goatcounter&&goatcounter.count) goatcounter.count({path:"comenzar", title:"Comenzó a jugar", event:true}); }catch(e){}
 }
 function endGame(){
   state="end";
