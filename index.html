@@ -1295,7 +1295,7 @@ let fire=null, nearFire=null, fireSeen=false, fireTimer=30, fireSpot=null, fireT
 let reopenTimer=null, reopenDone=false; // reapertura del restaurante ~3 min después del incendio
 function callFireTruck(){ if(!fireSpot) return; fireTruck={x:fireSpot.x-480, y:fireSpot.y, age:0, done:false}; }
 let simTimer=40, simActive=false, simLeft=0;
-let room=null, myId="", peers={}, netMode="", netSend=null, peerSeen={};
+let room=null, myId="", peers={}, netMode="", netSend=null, peerSeen={}, mpActive=false, peerKnown={};
 let level=1, driving=false, bizDone=0, coupons=[], abogadoDone=0, abogadoBonus=false;
 const LEVELXP=[0,25,60,100,150,210,280,350,420,480]; // índice = nivel-1 (10 niveles)
 const ZONES={ "Villa Las Fuentes":2, "Cortijo del Río":4, "Lagos del Bosque":6 };
@@ -2335,11 +2335,12 @@ function _rxPeer(data, pid){
   peers[pid]=data; peerSeen[pid]=Date.now();
   if(data.msg&&data.msg.id&&!seenMsg[data.msg.id]){ seenMsg[data.msg.id]=1; addChat(data.name||"Jugador", data.msg.text); }
   if(data.sig&&data.sig.id&&!seenSig[data.sig.id]){ seenSig[data.sig.id]=1; if(Date.now()-(data.sig.t||0)<8000) toast("📣 "+(data.sig.name||"Un vecino")+" señaló a un ladrón. ¡Apoya a la policía! 🚓"); }
+  if(!peerKnown[pid]){ peerKnown[pid]=1; toast("👋 "+(data.name||"Un jugador")+" se conectó. ¡Ya están jugando juntos!"); }
   updMpBadge(); try{ updCoop(); }catch(e){}
 }
 function updMpBadge(){ const n=Object.keys(peers).length, b=document.getElementById("mpBadge"), c=document.getElementById("btnChat");
-  if(b){ document.getElementById("mpN").textContent=n; b.style.display=n>0?"flex":"none"; }
-  if(c){ c.style.display=n>0?"flex":"none"; } }
+  if(b){ document.getElementById("mpN").textContent=n; b.style.display=mpActive?"flex":"none"; b.style.background=n>0?"rgba(46,125,50,.92)":"rgba(21,101,192,.92)"; }
+  if(c){ c.style.display=mpActive?"flex":"none"; } }
 function broadcastState(){ if(!(started && state!=="start")) return;
   const st={name:P.name,av:P.av,x:Math.round(P.x),y:Math.round(P.y),trashRio:P.trashRio,zt:P.zoneTrash,msg:myMsg,sig:mySig};
   try{ if(netMode==="trystero" && netSend) netSend(st);
@@ -2351,12 +2352,13 @@ async function initMulti(){
   try{
     if(typeof claude!=="undefined" && claude.use){
       room=await claude.use("room");
-      if(room){ netMode="claude";
+      if(room){ netMode="claude"; mpActive=true; updMpBadge();
         if(room.onPeers) room.onPeers(list=>{ const np={};
           (list||[]).forEach(p=>{ const st=p&&(p.state||p.presence||p); const pid=p&&(p.id!=null?p.id:JSON.stringify(st));
             if(st && !(p&&p.you) && pid!==myId && typeof st.x==="number") np[pid]=st; });
           peers=np; updMpBadge();
-          for(const id in np){ const m=np[id]&&np[id].msg; if(m&&m.id&&!seenMsg[m.id]){ seenMsg[m.id]=1; addChat(np[id].name||"Jugador", m.text); }
+          for(const id in np){ if(!peerKnown[id]){ peerKnown[id]=1; toast("👋 "+(np[id].name||"Un jugador")+" se conectó. ¡Ya están jugando juntos!"); }
+            const m=np[id]&&np[id].msg; if(m&&m.id&&!seenMsg[m.id]){ seenMsg[m.id]=1; addChat(np[id].name||"Jugador", m.text); }
             const sg=np[id]&&np[id].sig; if(sg&&sg.id&&!seenSig[sg.id]){ seenSig[sg.id]=1; if(Date.now()-(sg.t||0)<8000) toast("📣 "+(sg.name||"Un vecino")+" señaló a un ladrón. ¡Apoya a la policía! 🚓"); } }
           try{ updCoop(); }catch(e){}
         });
@@ -2373,8 +2375,8 @@ async function initMulti(){
       getSt((data,pid)=>_rxPeer(data,pid));
       r.onPeerJoin(id=>{ updMpBadge(); try{ broadcastState(); }catch(e){} });
       r.onPeerLeave(id=>{ delete peers[id]; delete peerSeen[id]; updMpBadge(); try{ updCoop(); }catch(e){} });
-      netMode="trystero"; room=r;
-      setInterval(()=>{ const now=Date.now(); let ch=false; for(const id in peerSeen){ if(now-peerSeen[id]>8000){ delete peers[id]; delete peerSeen[id]; ch=true; } } if(ch){ updMpBadge(); try{updCoop();}catch(e){} } }, 3000);
+      netMode="trystero"; room=r; mpActive=true; updMpBadge();
+      setInterval(()=>{ const now=Date.now(); let ch=false; for(const id in peerSeen){ if(now-peerSeen[id]>8000){ delete peers[id]; delete peerSeen[id]; delete peerKnown[id]; ch=true; } } if(ch){ updMpBadge(); try{updCoop();}catch(e){} } }, 3000);
       setInterval(broadcastState, 300);
     }
   }catch(e){}
