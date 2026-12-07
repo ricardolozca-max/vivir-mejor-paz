@@ -1291,6 +1291,7 @@ function spawnPeds(){ peds.length=0;
 let state="start", points=0, resolved=0, cur=null, started=false;
 let accident=null, accCool=0, nearAcc=null, accidentSeen=false, nearMissCd=0, newsCd=30;
 let fire=null, nearFire=null, fireSeen=false, fireTimer=30, fireSpot=null, fireTruck=null;
+let reopenTimer=null, reopenDone=false; // reapertura del restaurante ~3 min después del incendio
 function callFireTruck(){ if(!fireSpot) return; fireTruck={x:fireSpot.x-480, y:fireSpot.y, age:0, done:false}; }
 let simTimer=40, simActive=false, simLeft=0;
 let room=null, myId="", peers={}, netMode="", netSend=null, peerSeen={};
@@ -1505,7 +1506,7 @@ function pickFire(i){
   card.innerHTML=html;
   document.getElementById("dlgOk").onclick=()=>{
     stopSpeak(); document.getElementById("dlg").style.display="none";
-    fire=null; fireSeen=true; nearFire=null; callFireTruck(); updHUD(); save();
+    fire=null; fireSeen=true; nearFire=null; callFireTruck(); if(!reopenDone)reopenTimer=180; updHUD(); save();
     const lv=levelFor(points);
     if(lv>level){ level=lv; showReward(level); } else state="play";
   };
@@ -1719,7 +1720,14 @@ function update(dt){
     for(const s of peds){ if(Math.hypot(s.x-fire.x,s.y-fire.y)<T*4){ s.bub="¡Fuego! Evacúa 🔥"; s.bt=1.2;
       const ax=s.x-fire.x, ay=s.y-fire.y, am=Math.hypot(ax,ay)||1; s.dx=ax/am; s.dy=ay/am; } }
     if(fire.age>120){ fire=null; fireSeen=true; nearFire=null; updHUD();
-      toast("🚒 ¡Llegaron los bomberos!"); speak("Llegaron los bomberos y controlaron el incendio."); callFireTruck(); }
+      toast("🚒 ¡Llegaron los bomberos!"); speak("Llegaron los bomberos y controlaron el incendio."); callFireTruck(); if(!reopenDone)reopenTimer=180; }
+  }
+  // Reapertura del restaurante ~3 min después del incendio (ayuda al negocio: avisar que ya opera)
+  if(reopenTimer!==null){ reopenTimer-=dt;
+    if(reopenTimer<=0 && !reopenDone){ reopenDone=true; reopenTimer=null;
+      toast("🍔🎉 ¡El restaurante de hamburguesas de Villa Las Fuentes ya está remodelado y operando! Oferta los VIERNES — pregunta por ella.");
+      speak("¡Buenas noticias! El restaurante de hamburguesas de Villa Las Fuentes ya está remodelado y operando para todos. Tienen una oferta los viernes; pregunta por ella.");
+    }
   }
   // Camión de bomberos entrando a la escena
   if(fireTruck && fireSpot){ const dx=fireSpot.x-fireTruck.x, dy=fireSpot.y-fireTruck.y, m=Math.hypot(dx,dy)||1;
@@ -2020,6 +2028,13 @@ function draw(){
     cx.save(); cx.translate(sx,sy); if((fireSpot&&fireSpot.x<fireTruck.x)) cx.scale(-1,1); cx.font="32px serif"; cx.textAlign="center"; cx.textBaseline="middle"; cx.fillText("🚒",0,0); cx.restore();
     const f=(Date.now()%420<210); cx.fillStyle=f?"#e74c3c":"#3498db"; cx.beginPath(); cx.arc(sx,sy-16,4,0,7); cx.fill();
   }
+  // restaurante reabierto (remodelado y operando)
+  if(reopenDone && fireSpot){ const sx=fireSpot.x-camx, sy=fireSpot.y-camy;
+    if(!(sx<-40||sx>VW+40||sy<-40||sy>VH+40)){
+      cx.font="26px serif"; cx.textAlign="center"; cx.textBaseline="middle"; cx.fillText("🍔",sx,sy); cx.font="16px serif"; cx.fillText("✨",sx+14,sy-14);
+      bubble(sx,sy-6,"¡Reabrió! Oferta viernes 🍔");
+    }
+  }
   // nodos de situación
   for(const n of nodes){ const sx=n.x-camx, sy=n.y-camy;
     if(sx<-60||sx>VW+60||sy<-60||sy>VH+60)continue;
@@ -2118,7 +2133,7 @@ function startGame(resume){
   document.getElementById("hud").style.display="flex";
   if("ontouchstart" in window) document.getElementById("touch").style.display="block";
   const w=findWalkableNear(25,20); P.x=w.x*T+T/2; P.y=w.y*T+T/2; P.safe.x=P.x; P.safe.y=P.y;
-  fire=null; fireSeen=false; fireTimer=30; nearFire=null; fireTruck=null; // el incendio ocurre una vez por partida
+  fire=null; fireSeen=false; fireTimer=30; nearFire=null; fireTruck=null; reopenTimer=null; reopenDone=false; // incendio 1 vez/sesión; reapertura ~3 min después
   accident=null; accidentSeen=false; accCool=30; nearAcc=null;            // el primer choque entra a los ~30 s, luego ~1 cada 15 min
   grandPrizeGiven=false; cleanedZones={};                                  // gran premio y limpieza del río por partida
   if(d){ try{ points=d.points||0; coupons=Array.isArray(d.coupons)?d.coupons:[];
